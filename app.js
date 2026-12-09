@@ -384,11 +384,23 @@
         return;
       }
 
-      // 5) Smart Backspace: 빈 쌍 (), [], {}, "", '' 사이에서 Backspace 누르면 둘 다 삭제
-      if (e.key === "Backspace" && s === end && s > 0 && PAIRS[prevCh] === nextCh) {
-        e.preventDefault();
-        applyEdit(val.slice(0, s - 1) + val.slice(end + 1), s - 1);
-        return;
+      // 5) Smart Backspace:
+      //    (a) 빈 쌍 (), [], {}, "", '' 사이면 둘 다 삭제
+      //    (b) 줄 앞쪽 들여쓰기 공백 구간이면 VS Code처럼 이전 4칸 탭 정지 위치까지 한 번에 삭제
+      if (e.key === "Backspace" && s === end && s > 0) {
+        if (PAIRS[prevCh] === nextCh) {
+          e.preventDefault();
+          applyEdit(val.slice(0, s - 1) + val.slice(end + 1), s - 1);
+          return;
+        }
+        const lineStart = val.lastIndexOf("\n", s - 1) + 1;
+        const beforeInLine = val.slice(lineStart, s);
+        if (beforeInLine.length > 0 && /^ +$/.test(beforeInLine)) {
+          e.preventDefault();
+          const delCount = (beforeInLine.length % 4) || 4;
+          applyEdit(val.slice(0, s - delCount) + val.slice(end), s - delCount);
+          return;
+        }
       }
     });
 
