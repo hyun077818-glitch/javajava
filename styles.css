@@ -465,17 +465,15 @@ pre.code-block {
 .br-d2 { color: #179fff; font-weight: 800; }
 .br-d3 { color: #4ec9b0; font-weight: 800; }
 
-/* Scope-level line background & left indent bar for nested blocks */
+/* Scope-level line background & left indent bar (box-shadow uses 0px width so caret never shifts!) */
 .code-line {
   display: block;
   min-height: 1.6em;
-  padding-left: 4px;
-  border-left: 2px solid transparent;
 }
-.code-line.scope-1 { border-left-color: rgba(255, 215, 0, 0.25); background: rgba(255, 215, 0, 0.03); }
-.code-line.scope-2 { border-left-color: rgba(218, 112, 214, 0.32); background: rgba(218, 112, 214, 0.045); }
-.code-line.scope-3 { border-left-color: rgba(23, 159, 255, 0.36); background: rgba(23, 159, 255, 0.055); }
-.code-line.scope-4 { border-left-color: rgba(78, 201, 176, 0.42); background: rgba(78, 201, 176, 0.065); }
+.code-line.scope-1 { box-shadow: inset 2px 0 0 rgba(255, 215, 0, 0.35); background: rgba(255, 215, 0, 0.03); }
+.code-line.scope-2 { box-shadow: inset 2px 0 0 rgba(218, 112, 214, 0.42); background: rgba(218, 112, 214, 0.045); }
+.code-line.scope-3 { box-shadow: inset 2px 0 0 rgba(23, 159, 255, 0.46); background: rgba(23, 159, 255, 0.055); }
+.code-line.scope-4 { box-shadow: inset 2px 0 0 rgba(78, 201, 176, 0.5); background: rgba(78, 201, 176, 0.065); }
 
 /* VS Code Overlay Live Editor */
 .vscode-editor {
@@ -520,11 +518,16 @@ pre.code-block {
   position: absolute;
   inset: 0;
   margin: 0;
-  padding: 14px 14px 14px 10px;
+  padding: 14px 14px 14px 12px;
   border: 0;
   font-family: "JetBrains Mono", "Cascadia Code", "D2Coding", "Consolas", monospace;
   font-size: 0.86rem;
+  font-weight: 400;
+  font-style: normal;
   line-height: 1.6;
+  letter-spacing: 0;
+  font-variant-ligatures: none;
+  font-kerning: none;
   tab-size: 4;
   white-space: pre;
   word-wrap: normal;
@@ -536,6 +539,12 @@ pre.code-block {
   pointer-events: none;
   color: #d4d4d4;
   z-index: 1;
+}
+
+/* 에디터 내부에서는 글자 폭이 1px도 어긋나지 않도록 굵기/기울기 고정 */
+.vscode-highlight span {
+  font-weight: 400 !important;
+  font-style: normal !important;
 }
 
 .vscode-textarea {
