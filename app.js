@@ -1242,6 +1242,16 @@
     });
   }
 
+  function getStarterCode(p) {
+    if (p.solution.includes("BufferedReader")) {
+      return `import java.io.BufferedReader;\nimport java.io.IOException;\nimport java.io.InputStreamReader;\n\npublic class ${p.className} {\n    public static void main(String[] args) throws IOException {\n        BufferedReader reader = new BufferedReader(new InputStreamReader(System.in));\n        // 여기에 코드를 작성해보세요\n\n        reader.close();\n    }\n}`;
+    }
+    if (p.solution.includes("Scanner")) {
+      return `import java.util.Scanner;\n\npublic class ${p.className} {\n    public static void main(String[] args) {\n        Scanner scanner = new Scanner(System.in);\n        // 여기에 코드를 작성해보세요\n\n        scanner.close();\n    }\n}`;
+    }
+    return `public class ${p.className} {\n    public static void main(String[] args) {\n        // 여기에 코드를 작성해보세요\n        \n    }\n}`;
+  }
+
   function renderAssignmentsPractice(main) {
     const data = window.ASSIGNMENTS_DATA;
     const filtered = data.problems.filter((p) => {
@@ -1262,7 +1272,7 @@
     state.selectedProblemId = cur.id;
     const isSolved = progress.solvedProblems.includes(cur.id);
 
-    const starterCode = progress.savedCode[cur.id] || `import java.util.Scanner;\n\npublic class ${cur.className} {\n    public static void main(String[] args) {\n        // 여기에 코드를 작성해보세요\n        \n    }\n}`;
+    const starterCode = progress.savedCode[cur.id] || getStarterCode(cur);
 
     main.innerHTML = `
       <div class="section-header">
@@ -1339,7 +1349,7 @@
           <textarea id="codeEditor" class="code-editor" spellcheck="false">${escapeHtml(starterCode)}</textarea>
 
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
-            <button class="btn sm" id="btnHint">💡 힌트 보기 (${state.hintLevel}/${cur.hints.length})</button>
+            <button class="btn sm" id="btnHint">${state.hintLevel >= cur.hints.length ? `🙈 힌트 접기 (${state.hintLevel}/${cur.hints.length})` : `💡 힌트 보기 (${state.hintLevel}/${cur.hints.length})`}</button>
             <button class="btn sm primary" id="btnSolution">${state.showSolution ? "🙈 모범 답안 숨기기" : "👀 모범 Java 답안 보기"}</button>
           </div>
 
@@ -1408,7 +1418,11 @@
     });
 
     document.getElementById("btnHint").addEventListener("click", () => {
-      state.hintLevel = Math.min(cur.hints.length, state.hintLevel + 1);
+      if (state.hintLevel >= cur.hints.length) {
+        state.hintLevel = 0;
+      } else {
+        state.hintLevel++;
+      }
       renderAssignmentsPractice(main);
     });
 
