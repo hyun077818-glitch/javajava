@@ -70,6 +70,9 @@ window.JAVA_RUNNER = (function () {
     });
 
     // 자주 틀리는 시험 함정 첨삭
+    if (/System\.out\.(?:print|println|printf)\s*=/.test(stripped)) {
+      errors.push("출력 메서드 뒤에 '='를 붙였습니다! 'System.out.printf=(...)'가 아니라 'System.out.printf(...)'처럼 괄호로 바로 호출해야 합니다.");
+    }
     if (/\b\d+\s*<=?\s*[A-Za-z_]\w*\s*<=?\s*\d+/.test(stripped)) {
       errors.push("Java에서는 '0 <= score <= 100'처럼 비교 연산자를 연달아 쓸 수 없습니다. 'score >= 0 && score <= 100'으로 작성하세요!");
     }
@@ -480,9 +483,33 @@ window.JAVA_RUNNER = (function () {
       }
     }
 
-    // 추가 첨삭 조언 생성
+    // 추가 첨삭 조언 생성 (공백/줄바꿈/값 차이를 정확히 진단)
     if (runRes.ok && isUsingExample && !outputMatch) {
-      advice.push("예상 출력과 실제 출력이 다릅니다. 띄어쓰기, 콜론(:), 단위('원', '점', '번'), 줄바꿈 위치를 꼼꼼히 비교해보세요!");
+      const actLines = actualClean.split("\n");
+      const expLines = expectedClean.split("\n");
+      const noSpaceAct = actualClean.replace(/[ \t]+/g, "");
+      const noSpaceExp = expectedClean.replace(/[ \t]+/g, "");
+      const noWsAct = actualClean.replace(/\s+/g, "");
+      const noWsExp = expectedClean.replace(/\s+/g, "");
+
+      if (noSpaceAct === noSpaceExp) {
+        advice.push("띄어쓰기(공백) 위치가 다릅니다! 값은 맞지만 자동 채점에서는 공백 1칸 차이도 오답 처리될 수 있습니다.");
+      } else if (noWsAct === noWsExp) {
+        advice.push(`줄바꿈(개행) 구조가 다릅니다! (내 출력 ${actLines.length}줄 vs 예상 ${expLines.length}줄) — print()/println() 또는 %n 위치를 확인하세요.`);
+      } else if (actLines.length !== expLines.length) {
+        advice.push(`출력 줄 수가 다릅니다! (내 출력 ${actLines.length}줄 vs 예상 ${expLines.length}줄)`);
+      }
+
+      // 첫 번째로 다른 줄을 정확히 짚어줌
+      const maxL = Math.max(actLines.length, expLines.length);
+      for (let i = 0; i < maxL; i++) {
+        const aL = actLines[i] ?? "(없음)";
+        const eL = expLines[i] ?? "(없음)";
+        if (aL !== eL) {
+          advice.push(`${i + 1}번째 줄 차이 → 내 출력: "${aL}" / 예상 출력: "${eL}"`);
+          break;
+        }
+      }
     }
     if (allConditionsPass && errors.length === 0 && outputMatch) {
       advice.push("훌륭합니다! 필수 조건과 문법, 입출력 예시까지 모두 깔끔하게 통과했습니다. 🎉");

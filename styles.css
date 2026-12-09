@@ -503,6 +503,7 @@ pre.code-block {
   font-family: "JetBrains Mono", "Cascadia Code", "D2Coding", "Consolas", monospace;
   font-size: 0.86rem;
   line-height: 1.6;
+  white-space: pre;
   user-select: none;
   overflow: hidden;
 }
