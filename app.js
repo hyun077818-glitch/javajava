@@ -84,7 +84,17 @@
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return structuredClone(defaultProgress);
-      return { ...structuredClone(defaultProgress), ...JSON.parse(raw) };
+      const parsed = { ...structuredClone(defaultProgress), ...JSON.parse(raw) };
+      // 예전 뼈대에서 잘못 저장된 불필요한 Scanner import 자동 정리
+      if (parsed.savedCode && window.ASSIGNMENTS_DATA) {
+        for (const p of window.ASSIGNMENTS_DATA.problems) {
+          const saved = parsed.savedCode[p.id];
+          if (saved && !p.solution.includes("Scanner") && saved.includes("import java.util.Scanner;")) {
+            delete parsed.savedCode[p.id];
+          }
+        }
+      }
+      return parsed;
     } catch {
       return structuredClone(defaultProgress);
     }
