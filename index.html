@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Java 기말고사 마스터 — 이론 · 실습 · 실전문제풀이</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-top">
+      <div class="brand">
+        <span class="brand-icon">☕</span>
+        <div>
+          <h1>Java 기말고사 마스터</h1>
+          <p class="brand-sub">txt 시험범위 기반 · 이론 / 실습 / 실전문제풀이</p>
+        </div>
+      </div>
+
+      <div class="header-stats">
+        <div class="stat-pill" title="푼 객관식 문제 및 정답률">
+          <span class="stat-label">객관식</span>
+          <strong id="statQuizAccuracy">0문제</strong>
+        </div>
+        <div class="stat-pill" title="완료 체크한 코딩 실습 문제">
+          <span class="stat-label">실습 완료</span>
+          <strong id="statSolvedCode">0 / 48</strong>
+        </div>
+        <div class="stat-pill wrong-pill" id="btnOpenWrongNote" title="틀린 문제 모아서 다시 풀기">
+          <span class="stat-label">오답노트</span>
+          <strong id="statWrongCount">0</strong>
+        </div>
+        <button class="icon-btn" id="btnThemeToggle" title="다크/라이트 테마 전환">🌙</button>
+      </div>
+    </div>
+
+    <div class="nav-bars">
+      <!-- 1단: txt 파일별 + 반복문 심화 탭 -->
+      <nav class="source-tabs" role="tablist" aria-label="학습 자료 탭">
+        <button class="source-tab active" data-tab="professor">
+          <span class="tab-badge">TXT 1</span>
+          <span>교수님 강조 개념</span>
+          <small>교수님이_공부하라고_하신_내용.txt</small>
+        </button>
+        <button class="source-tab" data-tab="loops">
+          <span class="tab-badge accent-purple">심화 탭</span>
+          <span>반복문 &amp; 별찍기</span>
+          <small>시뮬레이터 · 수식 · 객관식 집중</small>
+        </button>
+        <button class="source-tab" data-tab="assignments">
+          <span class="tab-badge accent-green">TXT 2</span>
+          <span>과제 기출 전체 (48)</span>
+          <small>과제로_나온_문제들(시험범위).txt</small>
+        </button>
+      </nav>
+
+      <!-- 2단: 전체 3분야 스위처 -->
+      <div class="pillar-bar" role="tablist" aria-label="학습 단계">
+        <button class="pillar-btn active" data-pillar="theory">📖 이론 학습</button>
+        <button class="pillar-btn" data-pillar="practice">💻 실습 워크벤치</button>
+        <button class="pillar-btn" data-pillar="exam">📝 실전 문제풀이</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="appMain" class="app-main"></main>
+
+  <footer class="app-footer">
+    <span>Java 기말고사 대비 로컬 학습 웹앱 · 진행도는 브라우저에 자동 저장됩니다.</span>
+    <button class="link-btn" id="btnResetProgress">진행도 초기화</button>
+  </footer>
+
+  <!-- 데이터 및 앱 스크립트 (file:// 직접 실행 호환) -->
+  <script src="data/professor-data.js"></script>
+  <script src="data/loops-data.js"></script>
+  <script src="data/assignments-data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
