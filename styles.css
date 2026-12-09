@@ -153,13 +153,68 @@ code, pre, textarea.code-editor, .star-canvas {
   border: 1px solid var(--border);
   background: var(--surface-2);
   color: var(--text);
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   border-radius: 10px;
   cursor: pointer;
-  font-size: 1rem;
+  font-size: 0.95rem;
   display: grid;
   place-items: center;
+}
+
+.collapse-btn {
+  border: 1px solid var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary);
+  padding: 6px 11px;
+  border-radius: 10px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.14s;
+}
+.collapse-btn:hover {
+  background: var(--primary);
+  color: #fff;
+}
+
+.collapsed-crumb {
+  display: none;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* 헤더 접힘 상태 (반반 창에서 화면 92% 확보!) */
+.app-header.collapsed .nav-bars,
+.app-header.collapsed .brand-sub {
+  display: none;
+}
+.app-header.collapsed .header-top {
+  padding: 7px 16px;
+  gap: 8px;
+}
+.app-header.collapsed .brand-icon {
+  width: 30px;
+  height: 30px;
+  font-size: 17px;
+  border-radius: 8px;
+}
+.app-header.collapsed .brand h1 {
+  font-size: 0.96rem;
+}
+.app-header.collapsed .collapsed-crumb {
+  display: inline-flex;
+}
+.app-header.collapsed .stat-pill {
+  padding: 4px 9px;
+  font-size: 0.76rem;
 }
 
 /* Navigation Bars */
@@ -904,11 +959,54 @@ textarea.code-editor {
   font-size: 0.8rem;
 }
 
-/* Responsive */
+/* Responsive — 반반 창(좁은 노트북 화면)에서도 컴팩트하게 유지! */
 @media (max-width: 960px) {
-  .source-tabs { grid-template-columns: 1fr; }
+  .header-top {
+    padding: 8px 14px;
+    gap: 8px;
+  }
+  .brand-icon {
+    width: 34px;
+    height: 34px;
+    font-size: 20px;
+  }
+  .brand h1 {
+    font-size: 1rem;
+  }
+  .brand-sub {
+    display: none;
+  }
+  .nav-bars {
+    padding: 0 14px 8px;
+    gap: 6px;
+  }
+  .source-tabs {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .source-tab {
+    padding: 7px 9px;
+  }
+  .source-tab span:nth-child(2) {
+    font-size: 0.82rem;
+  }
+  .source-tab small {
+    display: none;
+  }
+  .pillar-bar {
+    padding: 3px;
+    gap: 4px;
+  }
+  .pillar-btn {
+    padding: 7px 6px;
+    font-size: 0.82rem;
+  }
+  .stat-pill {
+    padding: 4px 8px;
+    font-size: 0.76rem;
+  }
   .grid-2, .star-sim-grid, .workbench-layout, .compare-boxes, .io-grid {
     grid-template-columns: 1fr;
   }
-  .problem-list-panel { max-height: 280px; }
+  .problem-list-panel { max-height: 260px; }
 }

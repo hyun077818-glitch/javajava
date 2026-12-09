@@ -83,6 +83,34 @@ for (int j = 1; j <= 2 * i - 1; j++) {
 System.out.println();`
     },
     {
+      id: "for-vs-while-star",
+      badge: "for ↔ while 변환",
+      title: "별찍기: for문 vs while문 변환 핵심 규칙",
+      summary: "중첩 for문을 중첩 while문으로 바꿀 때 가장 많이 틀리는 실수는 '안쪽 j 초기화 위치'와 '증감식(i++, j++) 누락'입니다!",
+      points: [
+        "<b>초기식 위치:</b> <code>int i = 1;</code>은 바깥 <code>while</code> 위에, <b><code>int j = 1;</code>은 반드시 바깥 <code>while</code> 안쪽(매 줄마다 리셋!)</b>에 선언합니다.",
+        "<b>증감식 위치:</b> <code>j++;</code>는 안쪽 <code>while</code> 맨 끝, <code>i++;</code>는 바깥 <code>while</code> 맨 끝(<code>println()</code> 뒤)에 넣어야 무한 루프를 피합니다.",
+        "<b>시험 팁:</b> 아래 실습 탭에서 모든 별찍기 11종의 <code>for문</code>과 <code>while문</code> 코드를 나란히 비교하고 빈칸 채우기까지 연습할 수 있습니다!"
+      ],
+      code: `// [for문 버전]
+for (int i = 1; i <= n; i++) {
+    for (int j = 1; j <= n - i; j++) System.out.print(" ");
+    for (int j = 1; j <= i; j++) System.out.print("*");
+    System.out.println();
+}
+
+// [while문 버전 — j 매 줄마다 초기화 주의!]
+int i = 1;
+while (i <= n) {
+    int j = 1;
+    while (j <= n - i) { System.out.print(" "); j++; }
+    j = 1; // 두 번째 안쪽 while 전에도 반드시 1로 리셋!
+    while (j <= i) { System.out.print("*"); j++; }
+    System.out.println();
+    i++;
+}`
+    },
+    {
       id: "checkerboard-trick",
       badge: "격자/바둑판",
       title: "바둑판 무늬: (i + j) % 2 의 마법",
@@ -146,6 +174,31 @@ public class StarRightTriangle {
         }
         scanner.close();
     }
+}`,
+      javaWhileCode: `import java.util.Scanner;
+
+public class StarRightTriangle {
+    public static void main(String[] args) {
+        Scanner scanner = new Scanner(System.in);
+        int n = scanner.nextInt();
+
+        int i = 1;
+        while (i <= n) {
+            int j = 1;
+            while (j <= n - i) {
+                System.out.print(" ");
+                j++;
+            }
+            j = 1;
+            while (j <= i) {
+                System.out.print("*");
+                j++;
+            }
+            System.out.println();
+            i++;
+        }
+        scanner.close();
+    }
 }`
     },
     {
@@ -187,6 +240,31 @@ public class StarReverseTriangle {
                 System.out.print("*");
             }
             System.out.println();
+        }
+        scanner.close();
+    }
+}`,
+      javaWhileCode: `import java.util.Scanner;
+
+public class StarReverseTriangle {
+    public static void main(String[] args) {
+        Scanner scanner = new Scanner(System.in);
+        int n = scanner.nextInt();
+
+        int i = 1;
+        while (i <= n) {
+            int j = 1;
+            while (j <= i - 1) {
+                System.out.print(" ");
+                j++;
+            }
+            j = 1;
+            while (j <= n - i + 1) {
+                System.out.print("*");
+                j++;
+            }
+            System.out.println();
+            i++;
         }
         scanner.close();
     }
@@ -232,6 +310,31 @@ public class StarInvertedPyramid {
                 System.out.print("*");
             }
             System.out.println();
+        }
+        scanner.close();
+    }
+}`,
+      javaWhileCode: `import java.util.Scanner;
+
+public class StarInvertedPyramid {
+    public static void main(String[] args) {
+        Scanner scanner = new Scanner(System.in);
+        int n = scanner.nextInt();
+
+        int i = n;
+        while (i >= 1) {
+            int j = 1;
+            while (j <= n - i) {
+                System.out.print(" ");
+                j++;
+            }
+            j = 1;
+            while (j <= 2 * i - 1) {
+                System.out.print("*");
+                j++;
+            }
+            System.out.println();
+            i--;
         }
         scanner.close();
     }
@@ -285,6 +388,36 @@ public class StarDiamond {
             for (int j = 1; j <= n - i; j++) System.out.print(" ");
             for (int j = 1; j <= 2 * i - 1; j++) System.out.print("*");
             System.out.println();
+        }
+        scanner.close();
+    }
+}`,
+      javaWhileCode: `import java.util.Scanner;
+
+public class StarDiamond {
+    public static void main(String[] args) {
+        Scanner scanner = new Scanner(System.in);
+        int n = scanner.nextInt();
+
+        // 윗부분 (1 ~ n)
+        int i = 1;
+        while (i <= n) {
+            int j = 1;
+            while (j <= n - i) { System.out.print(" "); j++; }
+            j = 1;
+            while (j <= 2 * i - 1) { System.out.print("*"); j++; }
+            System.out.println();
+            i++;
+        }
+        // 아랫부분 (n-1 ~ 1)
+        i = n - 1;
+        while (i >= 1) {
+            int j = 1;
+            while (j <= n - i) { System.out.print(" "); j++; }
+            j = 1;
+            while (j <= 2 * i - 1) { System.out.print("*"); j++; }
+            System.out.println();
+            i--;
         }
         scanner.close();
     }
@@ -344,6 +477,42 @@ public class StarHollowDiamond {
         }
         scanner.close();
     }
+}`,
+      javaWhileCode: `import java.util.Scanner;
+
+public class StarHollowDiamond {
+    public static void main(String[] args) {
+        Scanner scanner = new Scanner(System.in);
+        int n = scanner.nextInt();
+
+        int i = 1;
+        while (i <= n) {
+            int j = 1;
+            while (j <= n - i) { System.out.print(" "); j++; }
+            j = 1;
+            while (j <= 2 * i - 1) {
+                if (j == 1 || j == 2 * i - 1) System.out.print("*");
+                else System.out.print(" ");
+                j++;
+            }
+            System.out.println();
+            i++;
+        }
+        i = n - 1;
+        while (i >= 1) {
+            int j = 1;
+            while (j <= n - i) { System.out.print(" "); j++; }
+            j = 1;
+            while (j <= 2 * i - 1) {
+                if (j == 1 || j == 2 * i - 1) System.out.print("*");
+                else System.out.print(" ");
+                j++;
+            }
+            System.out.println();
+            i--;
+        }
+        scanner.close();
+    }
 }`
     },
     {
@@ -388,6 +557,32 @@ public class StarCheckerboard {
                 }
             }
             System.out.println();
+        }
+        scanner.close();
+    }
+}`,
+      javaWhileCode: `import java.util.Scanner;
+
+public class StarCheckerboard {
+    public static void main(String[] args) {
+        Scanner scanner = new Scanner(System.in);
+        int n = scanner.nextInt();
+
+        int i = 0;
+        while (i < n) {
+            if (i % 2 == 1) {
+                System.out.print(" ");
+            }
+            int j = 0;
+            while (j < n) {
+                System.out.print("*");
+                if (j < n - 1) {
+                    System.out.print(" ");
+                }
+                j++;
+            }
+            System.out.println();
+            i++;
         }
         scanner.close();
     }
@@ -445,6 +640,31 @@ public class Checkerboard {
         }
         scanner.close();
     }
+}`,
+      javaWhileCode: `import java.util.Scanner;
+
+public class Checkerboard {
+    public static void main(String[] args) {
+        Scanner scanner = new Scanner(System.in);
+        int r = scanner.nextInt();
+        int c = scanner.nextInt();
+
+        int i = 0;
+        while (i < r) {
+            int j = 0;
+            while (j < c) {
+                if ((i + j) % 2 == 0) {
+                    System.out.print("#");
+                } else {
+                    System.out.print(".");
+                }
+                j++;
+            }
+            System.out.println();
+            i++;
+        }
+        scanner.close();
+    }
 }`
     },
     {
@@ -495,6 +715,36 @@ public class StarHourglass {
             for (int j = 1; j <= n - i; j++) System.out.print(" ");
             for (int j = 1; j <= 2 * i - 1; j++) System.out.print("*");
             System.out.println();
+        }
+        scanner.close();
+    }
+}`,
+      javaWhileCode: `import java.util.Scanner;
+
+public class StarHourglass {
+    public static void main(String[] args) {
+        Scanner scanner = new Scanner(System.in);
+        int n = scanner.nextInt();
+
+        // 윗부분 (n ~ 1)
+        int i = n;
+        while (i >= 1) {
+            int j = 1;
+            while (j <= n - i) { System.out.print(" "); j++; }
+            j = 1;
+            while (j <= 2 * i - 1) { System.out.print("*"); j++; }
+            System.out.println();
+            i--;
+        }
+        // 아랫부분 (2 ~ n)
+        i = 2;
+        while (i <= n) {
+            int j = 1;
+            while (j <= n - i) { System.out.print(" "); j++; }
+            j = 1;
+            while (j <= 2 * i - 1) { System.out.print("*"); j++; }
+            System.out.println();
+            i++;
         }
         scanner.close();
     }
@@ -550,6 +800,29 @@ public class StarHollowPyramid {
         }
         scanner.close();
     }
+}`,
+      javaWhileCode: `import java.util.Scanner;
+
+public class StarHollowPyramid {
+    public static void main(String[] args) {
+        Scanner scanner = new Scanner(System.in);
+        int n = scanner.nextInt();
+
+        int i = 1;
+        while (i <= n) {
+            int j = 1;
+            while (j <= n - i) { System.out.print(" "); j++; }
+            j = 1;
+            while (j <= 2 * i - 1) {
+                if (i == n || j == 1 || j == 2 * i - 1) System.out.print("*");
+                else System.out.print(" ");
+                j++;
+            }
+            System.out.println();
+            i++;
+        }
+        scanner.close();
+    }
 }`
     },
     {
@@ -600,6 +873,27 @@ public class StarHollowSquare {
         }
         scanner.close();
     }
+}`,
+      javaWhileCode: `import java.util.Scanner;
+
+public class StarHollowSquare {
+    public static void main(String[] args) {
+        Scanner scanner = new Scanner(System.in);
+        int n = scanner.nextInt();
+
+        int i = 1;
+        while (i <= n) {
+            int j = 1;
+            while (j <= n) {
+                if (i == 1 || i == n || j == 1 || j == n) System.out.print("*");
+                else System.out.print(" ");
+                j++;
+            }
+            System.out.println();
+            i++;
+        }
+        scanner.close();
+    }
 }`
     },
     {
@@ -642,6 +936,38 @@ public class StarButterfly {
             for (int j = 1; j <= 2 * (n - i); j++) System.out.print(" ");
             for (int j = 1; j <= i; j++) System.out.print("*");
             System.out.println();
+        }
+        scanner.close();
+    }
+}`,
+      javaWhileCode: `import java.util.Scanner;
+
+public class StarButterfly {
+    public static void main(String[] args) {
+        Scanner scanner = new Scanner(System.in);
+        int n = scanner.nextInt();
+
+        int i = 1;
+        while (i <= n) {
+            int j = 1;
+            while (j <= i) { System.out.print("*"); j++; }
+            j = 1;
+            while (j <= 2 * (n - i)) { System.out.print(" "); j++; }
+            j = 1;
+            while (j <= i) { System.out.print("*"); j++; }
+            System.out.println();
+            i++;
+        }
+        i = n - 1;
+        while (i >= 1) {
+            int j = 1;
+            while (j <= i) { System.out.print("*"); j++; }
+            j = 1;
+            while (j <= 2 * (n - i)) { System.out.print(" "); j++; }
+            j = 1;
+            while (j <= i) { System.out.print("*"); j++; }
+            System.out.println();
+            i--;
         }
         scanner.close();
     }
@@ -855,6 +1181,186 @@ public class StarButterfly {
         { answers: ["2*i-1"], placeholder: "별 개수" }
       ],
       hint: "윗부분 마지막이 i=1이었으므로 아랫부분은 2부터 시작합니다!"
+    }
+  ],
+
+  // Java 별찍기 while문 코드 빈칸 채우기 훈련 (8종)
+  fillBlankWhileExercises: [
+    {
+      id: "wb1",
+      title: "1. 오른쪽 정렬 직각삼각형 — while문 버전",
+      desc: "while문에서 매 줄마다 안쪽 j를 리셋하고 증감식(j++, i++)을 빠뜨리지 않도록 채우세요.",
+      template: [
+        "int i = 1;",
+        "while (i <= n) {",
+        "    int j = 1;",
+        "    while (j <= {{0}}) { System.out.print(\" \"); j++; }",
+        "    {{1}};",
+        "    while (j <= {{2}}) { System.out.print(\"*\"); j++; }",
+        "    System.out.println();",
+        "    i++;",
+        "}"
+      ],
+      blanks: [
+        { answers: ["n-i"], placeholder: "공백 개수" },
+        { answers: ["j=1"], placeholder: "j 리셋" },
+        { answers: ["i"], placeholder: "별 개수" }
+      ],
+      hint: "두 번째 while문 실행 전에 반드시 j = 1 로 초기화해야 합니다!"
+    },
+    {
+      id: "wb2",
+      title: "2. 오른쪽 정렬 역직각삼각형 — while문 버전",
+      desc: "첫 줄 공백 0개, 별 n개가 출력되도록 while문 조건과 증감식을 채우세요.",
+      template: [
+        "int i = 1;",
+        "while (i <= n) {",
+        "    int j = 1;",
+        "    while (j <= {{0}}) { System.out.print(\" \"); j++; }",
+        "    j = 1;",
+        "    while (j <= {{1}}) { System.out.print(\"*\"); j++; }",
+        "    System.out.println();",
+        "    {{2}};",
+        "}"
+      ],
+      blanks: [
+        { answers: ["i-1"], placeholder: "공백 개수" },
+        { answers: ["n-i+1", "n+1-i"], placeholder: "별 개수" },
+        { answers: ["i++", "++i", "i+=1", "i=i+1"], placeholder: "바깥 증감" }
+      ],
+      hint: "바깥 while 끝에서 i++ 를 빼먹으면 무한 루프에 빠집니다!"
+    },
+    {
+      id: "wb3",
+      title: "3. 이등변 역삼각형 — while문 버전",
+      desc: "i를 n부터 1까지 줄여가며 역피라미드를 출력하는 while문을 완성하세요.",
+      template: [
+        "int i = n;",
+        "while ({{0}}) {",
+        "    int j = 1;",
+        "    while (j <= n - i) { System.out.print(\" \"); j++; }",
+        "    j = 1;",
+        "    while (j <= {{1}}) { System.out.print(\"*\"); j++; }",
+        "    System.out.println();",
+        "    {{2}};",
+        "}"
+      ],
+      blanks: [
+        { answers: ["i>=1", "i>0"], placeholder: "바깥 조건" },
+        { answers: ["2*i-1"], placeholder: "별 개수" },
+        { answers: ["i--", "--i", "i-=1", "i=i-1"], placeholder: "바깥 감소" }
+      ],
+      hint: "i >= 1 동안 반복하고 매 줄 마지막에 i-- 로 줄입니다."
+    },
+    {
+      id: "wb4",
+      title: "4. 다이아몬드 아랫부분 — while문 버전",
+      desc: "가운데 줄 중복 없이 아랫부분을 while문으로 작성하세요.",
+      template: [
+        "int i = {{0}};",
+        "while (i >= 1) {",
+        "    int j = 1;",
+        "    while (j <= n - i) { System.out.print(\" \"); j++; }",
+        "    {{1}};",
+        "    while (j <= 2 * i - 1) { System.out.print(\"*\"); j++; }",
+        "    System.out.println();",
+        "    {{2}};",
+        "}"
+      ],
+      blanks: [
+        { answers: ["n-1"], placeholder: "시작값" },
+        { answers: ["j=1"], placeholder: "j 리셋" },
+        { answers: ["i--", "--i", "i-=1", "i=i-1"], placeholder: "감소식" }
+      ],
+      hint: "i = n - 1 부터 시작해 j = 1 리셋 후 마지막에 i--!"
+    },
+    {
+      id: "wb5",
+      title: "5. 속이 빈 다이아몬드 테두리 — while문 버전",
+      desc: "안쪽 while문에서 테두리 조건과 j 증가를 완성하세요.",
+      template: [
+        "int j = 1;",
+        "while (j <= 2 * i - 1) {",
+        "    if ({{0}} || {{1}}) System.out.print(\"*\");",
+        "    else System.out.print(\" \");",
+        "    {{2}};",
+        "}"
+      ],
+      blanks: [
+        { answers: ["j==1", "1==j"], placeholder: "첫 칸" },
+        { answers: ["j==2*i-1", "2*i-1==j"], placeholder: "마지막 칸" },
+        { answers: ["j++", "++j", "j+=1", "j=j+1"], placeholder: "안쪽 증가" }
+      ],
+      hint: "if-else 끝난 뒤 반드시 j++; 를 호출해야 다음 칸으로 넘어갑니다!"
+    },
+    {
+      id: "wb6",
+      title: "6. #과 . 바둑판 무늬 — while문 버전",
+      desc: "중첩 while문으로 R×C 바둑판을 출력하세요.",
+      template: [
+        "int i = 0;",
+        "while (i < r) {",
+        "    int j = {{0}};",
+        "    while (j < c) {",
+        "        System.out.print({{1}} == 0 ? \"#\" : \".\");",
+        "        j++;",
+        "    }",
+        "    System.out.println();",
+        "    {{2}};",
+        "}"
+      ],
+      blanks: [
+        { answers: ["0"], placeholder: "j 시작값" },
+        { answers: ["(i+j)%2", "(j+i)%2"], placeholder: "짝수 판별" },
+        { answers: ["i++", "++i", "i+=1", "i=i+1"], placeholder: "i 증가" }
+      ],
+      hint: "매 행마다 j = 0 으로 초기화하고 (i + j) % 2 == 0 으로 판별합니다."
+    },
+    {
+      id: "wb7",
+      title: "7. 엇갈린 별 바둑판 — while문 버전",
+      desc: "홀수 줄 들여쓰기와 별 사이 공백을 while문으로 완성하세요.",
+      template: [
+        "int i = 0;",
+        "while (i < n) {",
+        "    if ({{0}}) System.out.print(\" \");",
+        "    int j = 0;",
+        "    while (j < n) {",
+        "        System.out.print(\"*\");",
+        "        if ({{1}}) System.out.print(\" \");",
+        "        j++;",
+        "    }",
+        "    System.out.println();",
+        "    i++;",
+        "}"
+      ],
+      blanks: [
+        { answers: ["i%2==1", "i%2!=0"], placeholder: "홀수 줄" },
+        { answers: ["j<n-1", "j!=n-1"], placeholder: "공백 조건" }
+      ],
+      hint: "홀수 줄은 i % 2 == 1, 마지막 별 전까지만 공백은 j < n - 1!"
+    },
+    {
+      id: "wb8",
+      title: "8. 모래시계 아랫부분 — while문 버전",
+      desc: "모래시계 아랫부분(2 ~ n)을 while문으로 완성하세요.",
+      template: [
+        "int i = {{0}};",
+        "while (i <= n) {",
+        "    int j = 1;",
+        "    while (j <= n - i) { System.out.print(\" \"); j++; }",
+        "    j = 1;",
+        "    while (j <= {{1}}) { System.out.print(\"*\"); j++; }",
+        "    System.out.println();",
+        "    {{2}};",
+        "}"
+      ],
+      blanks: [
+        { answers: ["2"], placeholder: "i 시작값" },
+        { answers: ["2*i-1"], placeholder: "별 개수" },
+        { answers: ["i++", "++i", "i+=1", "i=i+1"], placeholder: "i 증가" }
+      ],
+      hint: "윗부분에서 i=1을 출력했으므로 2부터 n까지 i++로 올라갑니다."
     }
   ],
 

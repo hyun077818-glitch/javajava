@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <header class="app-header">
+  <header class="app-header" id="appHeader">
     <div class="header-top">
       <div class="brand">
         <span class="brand-icon">☕</span>
@@ -15,6 +15,7 @@
           <h1>Java 기말고사 마스터</h1>
           <p class="brand-sub">txt 시험범위 기반 · 이론 / 실습 / 실전문제풀이</p>
         </div>
+        <span class="collapsed-crumb" id="collapsedCrumb">교수님 강조 · 이론</span>
       </div>
 
       <div class="header-stats">
@@ -23,14 +24,15 @@
           <strong id="statQuizAccuracy">0문제</strong>
         </div>
         <div class="stat-pill" title="완료 체크한 코딩 실습 문제">
-          <span class="stat-label">실습 완료</span>
+          <span class="stat-label">실습</span>
           <strong id="statSolvedCode">0 / 48</strong>
         </div>
         <div class="stat-pill wrong-pill" id="btnOpenWrongNote" title="틀린 문제 모아서 다시 풀기">
-          <span class="stat-label">오답노트</span>
+          <span class="stat-label">오답</span>
           <strong id="statWrongCount">0</strong>
         </div>
         <button class="icon-btn" id="btnThemeToggle" title="다크/라이트 테마 전환">🌙</button>
+        <button class="collapse-btn" id="btnToggleHeader" title="상단 메뉴 접기/펼치기">▲ 접기</button>
       </div>
     </div>
 

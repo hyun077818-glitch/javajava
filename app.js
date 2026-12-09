@@ -5,6 +5,7 @@
 
   const defaultProgress = {
     theme: "light",
+    headerCollapsed: false,
     totalAnswered: 0,
     totalCorrect: 0,
     streak: 0,
@@ -30,6 +31,7 @@
 
     // Loops practice state
     loopsPracticeSub: "sim", // sim | sandbox | blanks
+    starCodeMode: "for", // for | while | both
     starPatternId: "right-triangle",
     starN: 5,
     starShowDots: true,
@@ -48,6 +50,7 @@
     sandboxShowHint: false,
 
     // Fill-in-the-blank state
+    blankLoopType: "for", // for | while
     blankIdx: 0,
     blankInputs: {}, // "fb1-0" -> value
     blankChecked: false,
@@ -114,6 +117,13 @@
 
     document.body.classList.toggle("dark", progress.theme === "dark");
     document.getElementById("btnThemeToggle").textContent = progress.theme === "dark" ? "☀️" : "🌙";
+
+    const headerEl = document.getElementById("appHeader");
+    const toggleBtn = document.getElementById("btnToggleHeader");
+    if (headerEl && toggleBtn) {
+      headerEl.classList.toggle("collapsed", !!progress.headerCollapsed);
+      toggleBtn.textContent = progress.headerCollapsed ? "▼ 메뉴 펼치기" : "▲ 접기";
+    }
   }
 
   function stopTimers() {
@@ -156,6 +166,14 @@
       saveProgress();
     });
 
+    const btnToggleHeader = document.getElementById("btnToggleHeader");
+    if (btnToggleHeader) {
+      btnToggleHeader.addEventListener("click", () => {
+        progress.headerCollapsed = !progress.headerCollapsed;
+        saveProgress();
+      });
+    }
+
     document.getElementById("btnOpenWrongNote").addEventListener("click", () => {
       stopTimers();
       state.pillar = "exam";
@@ -181,6 +199,12 @@
     document.querySelectorAll(".pillar-btn").forEach((b) =>
       b.classList.toggle("active", b.dataset.pillar === state.pillar)
     );
+    const crumb = document.getElementById("collapsedCrumb");
+    if (crumb) {
+      const tabNames = { professor: "교수님 강조", loops: "반복문·별찍기", assignments: "과제 기출(48)" };
+      const pilNames = { theory: "📖 이론", practice: "💻 실습", exam: "📝 실전풀이" };
+      crumb.textContent = `${tabNames[state.tab]} · ${pilNames[state.pillar]}`;
+    }
   }
 
   // ==================== Main Router ====================
@@ -745,11 +769,40 @@
               </tbody>
             </table>
           </div>
-          <h4 style="margin:0 0 8px;">💻 Java 모범 코드 (${pat.className}.java)</h4>
-          <pre class="code-block" style="max-height:270px;">${escapeHtml(pat.javaCode)}</pre>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+            <h4 style="margin:0;">💻 Java 모범 코드 (${pat.className}.java)</h4>
+            <div style="display:flex;gap:5px;">
+              <button class="btn sm ${state.starCodeMode === "for" ? "primary" : ""}" data-codemode="for">🔁 for문</button>
+              <button class="btn sm ${state.starCodeMode === "while" ? "purple" : ""}" data-codemode="while">🔄 while문</button>
+              <button class="btn sm ${state.starCodeMode === "both" ? "green" : ""}" data-codemode="both">⚖️ 둘 다 비교</button>
+            </div>
+          </div>
+          ${state.starCodeMode === "for" ? `
+            <pre class="code-block" style="max-height:280px;">${escapeHtml(pat.javaCode)}</pre>
+          ` : state.starCodeMode === "while" ? `
+            <pre class="code-block" style="max-height:280px;">${escapeHtml(pat.javaWhileCode || pat.javaCode)}</pre>
+          ` : `
+            <div class="grid-2" style="gap:10px;">
+              <div>
+                <div style="font-size:0.78rem;font-weight:700;color:var(--primary);margin-bottom:4px;">🔁 for문 버전</div>
+                <pre class="code-block" style="max-height:280px;font-size:0.78rem;">${escapeHtml(pat.javaCode)}</pre>
+              </div>
+              <div>
+                <div style="font-size:0.78rem;font-weight:700;color:var(--purple);margin-bottom:4px;">🔄 while문 버전</div>
+                <pre class="code-block" style="max-height:280px;font-size:0.78rem;">${escapeHtml(pat.javaWhileCode || pat.javaCode)}</pre>
+              </div>
+            </div>
+          `}
         </section>
       </div>
     `;
+
+    container.querySelectorAll("[data-codemode]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.starCodeMode = btn.dataset.codemode;
+        renderStarSimulator(container);
+      });
+    });
 
     container.querySelectorAll("[data-starpat]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -1028,7 +1081,9 @@
   }
 
   function renderStarBlanks(container) {
-    const list = window.LOOPS_DATA.fillBlankExercises;
+    const list = state.blankLoopType === "while"
+      ? window.LOOPS_DATA.fillBlankWhileExercises
+      : window.LOOPS_DATA.fillBlankExercises;
     const ex = list[state.blankIdx % list.length];
     const normalize = (s) => String(s || "").replace(/\s+/g, "").toLowerCase();
 
@@ -1049,6 +1104,11 @@
     }).join("\n");
 
     container.innerHTML = `
+      <div class="chip-row" style="margin-bottom:10px;">
+        <button class="chip ${state.blankLoopType === "for" ? "active" : ""}" data-bloop="for">🔁 for문 빈칸 채우기 (8종)</button>
+        <button class="chip ${state.blankLoopType === "while" ? "active" : ""}" data-bloop="while">🔄 while문 빈칸 채우기 (8종)</button>
+      </div>
+
       <div class="chip-row">
         ${list.map((item, idx) => `
           <button class="chip ${idx === state.blankIdx ? "active" : ""}" data-bidx="${idx}">${idx + 1}번</button>
@@ -1058,7 +1118,7 @@
       <section class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
           <div>
-            <span class="badge green">Java 코드 빈칸 채우기 (${state.blankIdx + 1} / ${list.length})</span>
+            <span class="badge ${state.blankLoopType === "while" ? "purple" : "green"}">${state.blankLoopType === "while" ? "while문" : "for문"} 빈칸 채우기 (${state.blankIdx + 1} / ${list.length})</span>
             <h3 style="margin:6px 0 4px;">${ex.title}</h3>
             <p class="theory-summary" style="margin:0;">${ex.desc} (공백은 무시하고 채점됩니다! 예: <code>n-i</code>, <code>n - i</code> 모두 정답)</p>
           </div>
@@ -1087,6 +1147,15 @@
         ` : ""}
       </section>
     `;
+
+    container.querySelectorAll("[data-bloop]").forEach((b) => {
+      b.addEventListener("click", () => {
+        state.blankLoopType = b.dataset.bloop;
+        state.blankChecked = false;
+        state.blankShowHint = false;
+        renderStarBlanks(container);
+      });
+    });
 
     container.querySelectorAll("[data-bidx]").forEach((b) => {
       b.addEventListener("click", () => {
