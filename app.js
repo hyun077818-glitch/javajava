@@ -115,6 +115,286 @@
       .replace(/"/g, "&quot;");
   }
 
+  // ==================== VS Code Dark+ Java Highlighter & Scope Colorizer ====================
+  const JAVA_CTRL = new Set([
+    "if", "else", "for", "while", "do", "switch", "case", "default",
+    "break", "continue", "return", "try", "catch", "finally", "throw", "throws", "import", "package"
+  ]);
+  const JAVA_KW = new Set([
+    "public", "private", "protected", "class", "interface", "static", "final", "void",
+    "new", "this", "super", "extends", "implements", "instanceof",
+    "int", "double", "float", "long", "short", "byte", "char", "boolean", "var",
+    "true", "false", "null"
+  ]);
+
+  function highlightJava(code) {
+    const src = String(code || "");
+    const lines = src.split("\n");
+    let braceDepth = 0;
+    let bracketDepth = 0;
+    let inBlockComment = false;
+
+    const outLines = lines.map((line) => {
+      // 닫는 중괄호로 시작하는 줄은 한 단계 낮춰서 스코프 색을 맞춤
+      const trimmed = line.trimStart();
+      const lineStartDepth = trimmed.startsWith("}") ? Math.max(0, braceDepth - 1) : braceDepth;
+      const scopeCls = lineStartDepth > 0 ? ` scope-${Math.min(4, lineStartDepth)}` : "";
+
+      let html = "";
+      let i = 0;
+      while (i < line.length) {
+        if (inBlockComment) {
+          const end = line.indexOf("*/", i);
+          if (end === -1) {
+            html += `<span class="tok-comment">${escapeHtml(line.slice(i))}</span>`;
+            i = line.length;
+          } else {
+            html += `<span class="tok-comment">${escapeHtml(line.slice(i, end + 2))}</span>`;
+            i = end + 2;
+            inBlockComment = false;
+          }
+          continue;
+        }
+
+        const ch = line[i];
+        const next = line[i + 1];
+
+        // 한 줄 주석
+        if (ch === "/" && next === "/") {
+          html += `<span class="tok-comment">${escapeHtml(line.slice(i))}</span>`;
+          break;
+        }
+        // 블록 주석 시작
+        if (ch === "/" && next === "*") {
+          const end = line.indexOf("*/", i + 2);
+          if (end === -1) {
+            html += `<span class="tok-comment">${escapeHtml(line.slice(i))}</span>`;
+            inBlockComment = true;
+            break;
+          } else {
+            html += `<span class="tok-comment">${escapeHtml(line.slice(i, end + 2))}</span>`;
+            i = end + 2;
+            continue;
+          }
+        }
+        // 문자열 / 문자 리터럴
+        if (ch === '"' || ch === "'") {
+          const quote = ch;
+          let j = i + 1;
+          while (j < line.length) {
+            if (line[j] === "\\") { j += 2; continue; }
+            if (line[j] === quote) { j++; break; }
+            j++;
+          }
+          html += `<span class="tok-string">${escapeHtml(line.slice(i, j))}</span>`;
+          i = j;
+          continue;
+        }
+        // 괄호/중괄호/대괄호 레인보우 스코프 색상
+        if (ch === "{" || ch === "(" || ch === "[") {
+          const d = (ch === "{" ? braceDepth : bracketDepth) % 4;
+          if (ch === "{") braceDepth++;
+          else bracketDepth++;
+          html += `<span class="br-d${d}">${ch}</span>`;
+          i++;
+          continue;
+        }
+        if (ch === "}" || ch === ")" || ch === "]") {
+          if (ch === "}") braceDepth = Math.max(0, braceDepth - 1);
+          else bracketDepth = Math.max(0, bracketDepth - 1);
+          const d = (ch === "}" ? braceDepth : bracketDepth) % 4;
+          html += `<span class="br-d${d}">${ch}</span>`;
+          i++;
+          continue;
+        }
+        // 숫자
+        if (/[0-9]/.test(ch) && (i === 0 || !/[A-Za-z0-9_$]/.test(line[i - 1]))) {
+          let j = i;
+          while (j < line.length && /[0-9._xXa-fA-FLlDdFf]/.test(line[j])) j++;
+          html += `<span class="tok-num">${escapeHtml(line.slice(i, j))}</span>`;
+          i = j;
+          continue;
+        }
+        // 식별자 / 키워드 / 클래스 / 메서드
+        if (/[A-Za-z_$]/.test(ch)) {
+          let j = i;
+          while (j < line.length && /[A-Za-z0-9_$]/.test(line[j])) j++;
+          const word = line.slice(i, j);
+          const after = line.slice(j).trimStart();
+          if (JAVA_CTRL.has(word)) {
+            html += `<span class="tok-ctrl">${word}</span>`;
+          } else if (JAVA_KW.has(word)) {
+            html += `<span class="tok-kw">${word}</span>`;
+          } else if (after.startsWith("(")) {
+            html += `<span class="tok-fn">${word}</span>`;
+          } else if (/^[A-Z][A-Za-z0-9_]*$/.test(word)) {
+            html += `<span class="tok-type">${word}</span>`;
+          } else {
+            html += escapeHtml(word);
+          }
+          i = j;
+          continue;
+        }
+
+        html += escapeHtml(ch);
+        i++;
+      }
+
+      return `<span class="code-line${scopeCls}">${html || " "}</span>`;
+    });
+
+    return outLines.join("");
+  }
+
+  function renderVSCodeEditorMarkup(id, value, placeholder) {
+    return `
+      <div class="vscode-editor" data-vsc-wrap="${id}">
+        <div class="vscode-gutter" id="${id}Gutter">1</div>
+        <div class="vscode-stage">
+          <pre class="vscode-highlight" id="${id}Highlight" aria-hidden="true"></pre>
+          <textarea id="${id}" class="vscode-textarea" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="${escapeHtml(placeholder || "")}">${escapeHtml(value)}</textarea>
+        </div>
+      </div>
+      <div class="vscode-statusbar" id="${id}Status">
+        <span>☕ Java · VS Code 모드 (자동 들여쓰기 · 괄호/따옴표 자동완성 · 스코프 색상)</span>
+        <span id="${id}Cursor">Ln 1, Col 1</span>
+      </div>
+    `;
+  }
+
+  function mountVSCodeEditor(id, onValueChange) {
+    const ta = document.getElementById(id);
+    const hl = document.getElementById(id + "Highlight");
+    const gutter = document.getElementById(id + "Gutter");
+    const cursorEl = document.getElementById(id + "Cursor");
+    if (!ta || !hl || !gutter) return;
+
+    const PAIRS = { "(": ")", "[": "]", "{": "}", '"': '"', "'": "'" };
+    const CLOSERS = new Set([")", "]", "}", '"', "'"]);
+
+    const syncView = () => {
+      const val = ta.value;
+      // 마지막 빈 줄도 높이가 맞도록 처리
+      hl.innerHTML = highlightJava(val) + (val.endsWith("\n") ? '<span class="code-line"> </span>' : "");
+      const lineCount = val.split("\n").length;
+      let gHtml = "";
+      for (let k = 1; k <= lineCount; k++) gHtml += k + "\n";
+      gutter.textContent = gHtml;
+      hl.scrollTop = ta.scrollTop;
+      hl.scrollLeft = ta.scrollLeft;
+      gutter.scrollTop = ta.scrollTop;
+      updateCursorInfo();
+    };
+
+    const updateCursorInfo = () => {
+      if (!cursorEl) return;
+      const before = ta.value.slice(0, ta.selectionStart);
+      const parts = before.split("\n");
+      const ln = parts.length;
+      const col = parts[parts.length - 1].length + 1;
+      cursorEl.textContent = `Ln ${ln}, Col ${col} · Spaces: 4`;
+    };
+
+    const applyEdit = (newVal, newStart, newEnd = newStart) => {
+      ta.value = newVal;
+      ta.selectionStart = newStart;
+      ta.selectionEnd = newEnd;
+      syncView();
+      if (onValueChange) onValueChange(newVal);
+    };
+
+    ta.addEventListener("input", () => {
+      syncView();
+      if (onValueChange) onValueChange(ta.value);
+    });
+
+    ta.addEventListener("scroll", () => {
+      hl.scrollTop = ta.scrollTop;
+      hl.scrollLeft = ta.scrollLeft;
+      gutter.scrollTop = ta.scrollTop;
+    });
+
+    ta.addEventListener("click", updateCursorInfo);
+    ta.addEventListener("keyup", updateCursorInfo);
+
+    ta.addEventListener("keydown", (e) => {
+      const val = ta.value;
+      const s = ta.selectionStart;
+      const end = ta.selectionEnd;
+      const prevCh = val[s - 1] || "";
+      const nextCh = val[end] || "";
+
+      // 1) Tab / Shift+Tab
+      if (e.key === "Tab") {
+        e.preventDefault();
+        if (e.shiftKey) {
+          const lineStart = val.lastIndexOf("\n", s - 1) + 1;
+          const linePrefix = val.slice(lineStart, s);
+          const remove = linePrefix.startsWith("    ") ? 4 : (linePrefix.startsWith("\t") ? 1 : (linePrefix.match(/^ +/)?.[0].length || 0));
+          if (remove > 0) {
+            const cut = Math.min(4, remove);
+            applyEdit(val.slice(0, lineStart) + val.slice(lineStart + cut), Math.max(lineStart, s - cut));
+          }
+        } else {
+          applyEdit(val.slice(0, s) + "    " + val.slice(end), s + 4);
+        }
+        return;
+      }
+
+      // 2) Smart Enter: 현재 줄 들여쓰기 유지 + '{' 뒤 자동 추가 들여쓰기 + '{|}' 자동 줄분리
+      if (e.key === "Enter") {
+        e.preventDefault();
+        const lineStart = val.lastIndexOf("\n", s - 1) + 1;
+        const curLine = val.slice(lineStart, s);
+        const indentMatch = curLine.match(/^[\t ]*/);
+        const baseIndent = indentMatch ? indentMatch[0] : "";
+
+        if (prevCh === "{" && nextCh === "}") {
+          const insert = `\n${baseIndent}    \n${baseIndent}`;
+          applyEdit(val.slice(0, s) + insert + val.slice(end), s + baseIndent.length + 5);
+        } else if (curLine.trimEnd().endsWith("{")) {
+          const insert = `\n${baseIndent}    `;
+          applyEdit(val.slice(0, s) + insert + val.slice(end), s + insert.length);
+        } else {
+          const insert = `\n${baseIndent}`;
+          applyEdit(val.slice(0, s) + insert + val.slice(end), s + insert.length);
+        }
+        return;
+      }
+
+      // 3) Smart Overtype: 닫는 기호 ), ], }, ", ' 입력 시 이미 바로 뒤에 같은 문자가 있으면 건너뛰기!
+      if (s === end && CLOSERS.has(e.key) && nextCh === e.key && prevCh !== "\\") {
+        e.preventDefault();
+        ta.selectionStart = ta.selectionEnd = s + 1;
+        updateCursorInfo();
+        return;
+      }
+
+      // 4) Auto-closing Pairs: (, [, {, ", ' 자동 쌍 입력 (선택 영역이 있으면 감싸기!)
+      if (PAIRS[e.key]) {
+        // 따옴표는 단어 바로 뒤에 붙어 있을 때는 과도한 자동완성 방지 (단, 공백/괄호/연산자 뒤에서는 자동완성)
+        const closeCh = PAIRS[e.key];
+        e.preventDefault();
+        if (s !== end) {
+          const selected = val.slice(s, end);
+          applyEdit(val.slice(0, s) + e.key + selected + closeCh + val.slice(end), s + 1, end + 1);
+        } else {
+          applyEdit(val.slice(0, s) + e.key + closeCh + val.slice(end), s + 1);
+        }
+        return;
+      }
+
+      // 5) Smart Backspace: 빈 쌍 (), [], {}, "", '' 사이에서 Backspace 누르면 둘 다 삭제
+      if (e.key === "Backspace" && s === end && s > 0 && PAIRS[prevCh] === nextCh) {
+        e.preventDefault();
+        applyEdit(val.slice(0, s - 1) + val.slice(end + 1), s - 1);
+        return;
+      }
+    });
+
+    syncView();
+  }
+
   function updateHeaderStats() {
     const acc = progress.totalAnswered > 0
       ? Math.round((progress.totalCorrect / progress.totalAnswered) * 100)
@@ -268,7 +548,7 @@
             <ul class="theory-points">
               ${sec.points.map((p) => `<li>${p}</li>`).join("")}
             </ul>
-            <pre class="code-block">${escapeHtml(sec.code)}</pre>
+            <pre class="code-block">${highlightJava(sec.code)}</pre>
           </article>
         `).join("")}
       </div>
@@ -552,7 +832,7 @@
             <ul class="theory-points">
               ${sec.points.map((p) => `<li>${p}</li>`).join("")}
             </ul>
-            <pre class="code-block">${escapeHtml(sec.code)}</pre>
+            <pre class="code-block">${highlightJava(sec.code)}</pre>
           </article>
         `).join("")}
       </div>
@@ -788,18 +1068,18 @@
             </div>
           </div>
           ${state.starCodeMode === "for" ? `
-            <pre class="code-block" style="max-height:280px;">${escapeHtml(pat.javaCode)}</pre>
+            <pre class="code-block" style="max-height:280px;">${highlightJava(pat.javaCode)}</pre>
           ` : state.starCodeMode === "while" ? `
-            <pre class="code-block" style="max-height:280px;">${escapeHtml(pat.javaWhileCode || pat.javaCode)}</pre>
+            <pre class="code-block" style="max-height:280px;">${highlightJava(pat.javaWhileCode || pat.javaCode)}</pre>
           ` : `
             <div class="grid-2" style="gap:10px;">
               <div>
                 <div style="font-size:0.78rem;font-weight:700;color:var(--primary);margin-bottom:4px;">🔁 for문 버전</div>
-                <pre class="code-block" style="max-height:280px;font-size:0.78rem;">${escapeHtml(pat.javaCode)}</pre>
+                <pre class="code-block" style="max-height:280px;font-size:0.78rem;">${highlightJava(pat.javaCode)}</pre>
               </div>
               <div>
                 <div style="font-size:0.78rem;font-weight:700;color:var(--purple);margin-bottom:4px;">🔄 while문 버전</div>
-                <pre class="code-block" style="max-height:280px;font-size:0.78rem;">${escapeHtml(pat.javaWhileCode || pat.javaCode)}</pre>
+                <pre class="code-block" style="max-height:280px;font-size:0.78rem;">${highlightJava(pat.javaWhileCode || pat.javaCode)}</pre>
               </div>
             </div>
           `}
@@ -1239,7 +1519,7 @@
             <ul class="theory-points">
               ${sec.points.map((p) => `<li>${p}</li>`).join("")}
             </ul>
-            <pre class="code-block">${escapeHtml(sec.code)}</pre>
+            <pre class="code-block">${highlightJava(sec.code)}</pre>
           </article>
         `).join("")}
       </div>
@@ -1356,7 +1636,7 @@
             <b style="font-size:0.9rem;">✍️ 내 Java 코드 작성 (자동 저장됨)</b>
             <button class="btn sm" id="btnResetCode">뼈대 초기화</button>
           </div>
-          <textarea id="codeEditor" class="code-editor" spellcheck="false">${escapeHtml(starterCode)}</textarea>
+          ${renderVSCodeEditorMarkup("codeEditor", starterCode, "Java 코드를 작성해보세요...")}
 
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
             <button class="btn sm" id="btnHint">${state.hintLevel >= cur.hints.length ? `🙈 힌트 접기 (${state.hintLevel}/${cur.hints.length})` : `💡 힌트 보기 (${state.hintLevel}/${cur.hints.length})`}</button>
@@ -1372,7 +1652,7 @@
           ${state.showSolution ? `
             <div style="margin-top:14px;">
               <div style="font-size:0.86rem;font-weight:700;margin-bottom:6px;color:var(--green);">✅ 모범 Java 답안 (${cur.className}.java)</div>
-              <pre class="code-block">${escapeHtml(cur.solution)}</pre>
+              <pre class="code-block">${highlightJava(cur.solution)}</pre>
             </div>
           ` : ""}
         </section>
@@ -1404,21 +1684,9 @@
       });
     });
 
-    const editor = document.getElementById("codeEditor");
-    editor.addEventListener("input", () => {
-      progress.savedCode[cur.id] = editor.value;
+    mountVSCodeEditor("codeEditor", (newVal) => {
+      progress.savedCode[cur.id] = newVal;
       saveProgress();
-    });
-    editor.addEventListener("keydown", (e) => {
-      if (e.key === "Tab") {
-        e.preventDefault();
-        const s = editor.selectionStart;
-        const end = editor.selectionEnd;
-        editor.value = editor.value.substring(0, s) + "    " + editor.value.substring(end);
-        editor.selectionStart = editor.selectionEnd = s + 4;
-        progress.savedCode[cur.id] = editor.value;
-        saveProgress();
-      }
     });
 
     document.getElementById("btnResetCode").addEventListener("click", () => {
@@ -1590,7 +1858,7 @@
           <div class="io-box"><h4>예상 출력</h4><pre>${escapeHtml(p.exampleOut)}</pre></div>
         </div>
 
-        <textarea class="code-editor" id="mockEditor" placeholder="힌트 없이 백지에서 Java 코드를 작성해보세요..."></textarea>
+        ${renderVSCodeEditorMarkup("mockEditor", getStarterCode(p), "힌트 없이 백지에서 Java 코드를 작성해보세요...")}
 
         <div style="display:flex;gap:10px;margin-top:12px;">
           <button class="btn green" id="btnMockReveal">${state.showSolution ? "모범 답안 숨기기" : "✅ 채점하기 (모범 답안 보기)"}</button>
@@ -1598,11 +1866,13 @@
 
         ${state.showSolution ? `
           <div style="margin-top:14px;">
-            <pre class="code-block">${escapeHtml(p.solution)}</pre>
+            <pre class="code-block">${highlightJava(p.solution)}</pre>
           </div>
         ` : ""}
       </div>
     `;
+
+    mountVSCodeEditor("mockEditor");
 
     document.getElementById("btnPickAnother").addEventListener("click", () => {
       pickRandomCodingProblem();
@@ -1742,7 +2012,7 @@
           <div class="progress-track"><div class="progress-fill" style="width:${pctBar}%"></div></div>
 
           <div class="quiz-question">${escapeHtml(q.question)}</div>
-          ${q.code ? `<pre class="code-block">${escapeHtml(q.code)}</pre>` : ""}
+          ${q.code ? `<pre class="code-block">${highlightJava(q.code)}</pre>` : ""}
 
           <div class="quiz-options">
             ${q.options.map((opt, idx) => {
