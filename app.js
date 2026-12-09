@@ -62,6 +62,8 @@
     selectedProblemId: "t1",
     hintLevel: 0,
     showSolution: false,
+    lastReview: null, // { problemId, result }
+    customRunInput: "",
 
     // Quiz Engine state (shared across exam pillars)
     quizMode: "static", // static | dynamic | wrong | mock
@@ -75,6 +77,7 @@
     // Assignments Exam sub-mode
     assignExamSub: "mcq", // mcq | coding
     mockCodingProblem: null,
+    mockCode: "",
     mockTimerSec: 600,
     mockTimerId: null,
     mockTimerRunning: false
@@ -1554,6 +1557,76 @@
     return `public class ${p.className} {\n    public static void main(String[] args) {\n        // 여기에 코드를 작성해보세요\n        \n    }\n}`;
   }
 
+  function renderReviewReport(report) {
+    if (!report) return "";
+    const bannerTitle = report.status === "pass"
+      ? "🎉 통과! 모든 조건·문법·실행 결과가 완벽합니다!"
+      : report.status === "partial"
+        ? "⚠️ 부분 통과 — 실행 또는 일부 조건을 다시 점검해보세요"
+        : "❌ 보완 필요 — 아래 오류/첨삭 내용을 확인하고 고쳐보세요";
+
+    return `
+      <div class="review-panel">
+        <div class="review-banner ${report.status}">
+          <span>${bannerTitle}</span>
+          <span style="font-size:0.8rem;">조건 통과: ${report.conditionChecks.filter((c) => c.pass).length} / ${report.conditionChecks.length}</span>
+        </div>
+        <div class="review-body">
+          ${report.errors.length > 0 ? `
+            <div>
+              <b style="color:var(--red);">🚨 문법 / 구조 오류 (${report.errors.length}건)</b>
+              <ul class="review-list" style="color:var(--red);">
+                ${report.errors.map((e) => `<li>${escapeHtml(e)}</li>`).join("")}
+              </ul>
+            </div>
+          ` : ""}
+
+          <div>
+            <b>📋 필수 조건 자동 채점</b>
+            <div class="cond-grid" style="margin-top:6px;">
+              ${report.conditionChecks.map((c) => `
+                <div class="cond-row ${c.pass ? "ok" : "ng"}">
+                  <span>${c.pass ? "✅" : "❌"}</span>
+                  <div>
+                    <div><b>${escapeHtml(c.label)}</b></div>
+                    ${c.tip ? `<div style="font-size:0.81rem;color:var(--red);margin-top:2px;">→ 첨삭: ${escapeHtml(c.tip)}</div>` : ""}
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+
+          <div>
+            <b>💻 실행 결과 (${report.isUsingExample ? "예제 #1 입력 기준" : "직접 입력 테스트"})</b>
+            ${!report.runRes.ok ? `
+              <pre class="console-out" style="color:#f87171;">실행 오류: ${escapeHtml(report.runRes.error)}</pre>
+            ` : `
+              <div class="io-grid" style="margin:6px 0 0;">
+                <div>
+                  <div style="font-size:0.78rem;color:var(--text-muted);font-weight:700;">내 코드 출력 ${report.isUsingExample ? (report.outputMatch ? " (✅ 일치)" : " (❌ 불일치)") : ""}</div>
+                  <pre class="console-out">${escapeHtml(report.actualClean || "(출력 없음)")}</pre>
+                </div>
+                <div>
+                  <div style="font-size:0.78rem;color:var(--text-muted);font-weight:700;">예상 출력 (예제 #1)</div>
+                  <pre class="console-out">${escapeHtml(report.expectedClean)}</pre>
+                </div>
+              </div>
+            `}
+          </div>
+
+          ${report.advice.length > 0 ? `
+            <div class="quiz-explanation" style="margin:0;">
+              <b>🧑‍🏫 코드 첨삭 &amp; 조언</b>
+              <ul class="review-list">
+                ${report.advice.map((a) => `<li>${escapeHtml(a)}</li>`).join("")}
+              </ul>
+            </div>
+          ` : ""}
+        </div>
+      </div>
+    `;
+  }
+
   function renderAssignmentsPractice(main) {
     const data = window.ASSIGNMENTS_DATA;
     const filtered = data.problems.filter((p) => {
@@ -1650,10 +1723,20 @@
           </div>
           ${renderVSCodeEditorMarkup("codeEditor", starterCode, "Java 코드를 작성해보세요...")}
 
+          ${cur.exampleIn !== "(없음)" ? `
+            <div class="custom-input-row">
+              <span style="font-size:0.8rem;font-weight:700;color:var(--text-muted);">테스트 입력 (비우면 예제 #1 사용):</span>
+              <input type="text" id="customRunInput" class="custom-input-box" value="${escapeHtml(state.customRunInput)}" placeholder="예: ${escapeHtml(cur.exampleIn.replace(/\n/g, " "))}" />
+            </div>
+          ` : ""}
+
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+            <button class="btn green" id="btnRunReview">▶ 실행 &amp; 조건 채점 · 첨삭</button>
             <button class="btn sm" id="btnHint">${state.hintLevel >= cur.hints.length ? `🙈 힌트 접기 (${state.hintLevel}/${cur.hints.length})` : `💡 힌트 보기 (${state.hintLevel}/${cur.hints.length})`}</button>
             <button class="btn sm primary" id="btnSolution">${state.showSolution ? "🙈 모범 답안 숨기기" : "👀 모범 Java 답안 보기"}</button>
           </div>
+
+          ${state.lastReview && state.lastReview.problemId === cur.id ? renderReviewReport(state.lastReview.result) : ""}
 
           ${state.hintLevel > 0 ? `
             <div class="quiz-explanation" style="margin-top:12px;">
@@ -1692,8 +1775,27 @@
         state.selectedProblemId = b.dataset.pid;
         state.hintLevel = 0;
         state.showSolution = false;
+        state.lastReview = null;
+        state.customRunInput = "";
         renderAssignmentsPractice(main);
       });
+    });
+
+    const customInp = document.getElementById("customRunInput");
+    if (customInp) {
+      customInp.addEventListener("input", () => { state.customRunInput = customInp.value; });
+    }
+
+    document.getElementById("btnRunReview").addEventListener("click", () => {
+      const code = document.getElementById("codeEditor").value;
+      const customVal = state.customRunInput.trim() ? state.customRunInput.trim() : undefined;
+      const res = window.JAVA_RUNNER.reviewAndRun(code, cur, customVal);
+      state.lastReview = { problemId: cur.id, result: res };
+      if (res.status === "pass" && !progress.solvedProblems.includes(cur.id)) {
+        progress.solvedProblems.push(cur.id);
+        saveProgress();
+      }
+      renderAssignmentsPractice(main);
     });
 
     mountVSCodeEditor("codeEditor", (newVal) => {
@@ -1835,8 +1937,10 @@
   function pickRandomCodingProblem() {
     const pool = window.ASSIGNMENTS_DATA.problems;
     state.mockCodingProblem = pool[Math.floor(Math.random() * pool.length)];
+    state.mockCode = getStarterCode(state.mockCodingProblem);
     state.mockTimerSec = 600;
     state.showSolution = false;
+    state.lastReview = null;
     stopTimers();
   }
 
@@ -1870,11 +1974,14 @@
           <div class="io-box"><h4>예상 출력</h4><pre>${escapeHtml(p.exampleOut)}</pre></div>
         </div>
 
-        ${renderVSCodeEditorMarkup("mockEditor", getStarterCode(p), "힌트 없이 백지에서 Java 코드를 작성해보세요...")}
+        ${renderVSCodeEditorMarkup("mockEditor", state.mockCode || getStarterCode(p), "힌트 없이 백지에서 Java 코드를 작성해보세요...")}
 
-        <div style="display:flex;gap:10px;margin-top:12px;">
-          <button class="btn green" id="btnMockReveal">${state.showSolution ? "모범 답안 숨기기" : "✅ 채점하기 (모범 답안 보기)"}</button>
+        <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;">
+          <button class="btn green" id="btnMockRun">▶ 실행 &amp; 조건 채점 · 첨삭</button>
+          <button class="btn primary" id="btnMockReveal">${state.showSolution ? "모범 답안 숨기기" : "👀 모범 답안 보기"}</button>
         </div>
+
+        ${state.lastReview && state.lastReview.problemId === "mock-" + p.id ? renderReviewReport(state.lastReview.result) : ""}
 
         ${state.showSolution ? `
           <div style="margin-top:14px;">
@@ -1884,7 +1991,14 @@
       </div>
     `;
 
-    mountVSCodeEditor("mockEditor");
+    mountVSCodeEditor("mockEditor", (val) => { state.mockCode = val; });
+
+    document.getElementById("btnMockRun").addEventListener("click", () => {
+      const code = document.getElementById("mockEditor").value;
+      const res = window.JAVA_RUNNER.reviewAndRun(code, p);
+      state.lastReview = { problemId: "mock-" + p.id, result: res };
+      renderMockCodingTest(container);
+    });
 
     document.getElementById("btnPickAnother").addEventListener("click", () => {
       pickRandomCodingProblem();
