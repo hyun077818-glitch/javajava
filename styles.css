@@ -229,8 +229,8 @@ code, pre, textarea.code-editor, .star-canvas {
 
 .source-tabs {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
 }
 
 .source-tab {
@@ -284,6 +284,7 @@ code, pre, textarea.code-editor, .star-canvas {
 
 .tab-badge.accent-purple { background: var(--purple); }
 .tab-badge.accent-green { background: var(--green); }
+.tab-badge.accent-amber { background: var(--amber); }
 
 .pillar-bar {
   display: flex;
@@ -657,6 +658,47 @@ pre.code-block {
   color: var(--text);
   font-family: "JetBrains Mono", Consolas, monospace;
   font-size: 0.83rem;
+}
+
+/* 암기장 전용 카드 */
+.memo-card {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  box-shadow: var(--shadow);
+}
+.memo-card.memorized {
+  border-color: var(--green);
+  opacity: 0.88;
+}
+.memo-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.memo-desc {
+  margin: 0 0 10px;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+.memo-hidden-box {
+  padding: 20px;
+  text-align: center;
+  border-radius: 10px;
+  background: var(--surface-2);
+  border: 1.5px dashed var(--border);
+  color: var(--text-muted);
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+.memo-hidden-box:hover {
+  border-color: var(--primary);
+  color: var(--primary);
 }
 
 /* Buttons & Chips */
@@ -1193,7 +1235,7 @@ textarea.code-editor {
     gap: 6px;
   }
   .source-tabs {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, 1fr);
     gap: 6px;
   }
   .source-tab {

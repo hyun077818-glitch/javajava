@@ -11,6 +11,7 @@
     streak: 0,
     wrongBank: [], // { id, topic, question, code, options, answer, explanation }
     solvedProblems: [], // assignment problem ids
+    memorizedIds: [], // memorize tab checked ids
     savedCode: {} // problemId -> user code
   };
 
@@ -55,6 +56,14 @@
     blankInputs: {}, // "fb1-0" -> value
     blankChecked: false,
     blankShowHint: false,
+
+    // Memorize tab state
+    memoFilter: "loop_array", // loop_array | loop | array | all | finalPick
+    memoHideCode: false,
+    memoRevealedIds: {}, // problemId -> true when individually revealed
+    memoShowWhile: {}, // problemId -> true for star patterns
+    memoOnlyUnchecked: false,
+    memoSearch: "",
 
     // Assignments practice state
     unitFilter: "all",
@@ -504,18 +513,26 @@
     document.querySelectorAll(".pillar-btn").forEach((b) =>
       b.classList.toggle("active", b.dataset.pillar === state.pillar)
     );
+    const pillarBar = document.querySelector(".pillar-bar");
+    if (pillarBar) {
+      pillarBar.style.display = state.tab === "memorize" ? "none" : "";
+    }
     const crumb = document.getElementById("collapsedCrumb");
     if (crumb) {
-      const tabNames = { professor: "교수님 강조", loops: "반복문·별찍기", assignments: "과제 기출(48)" };
+      const tabNames = { professor: "교수님 강조", loops: "반복문·별찍기", assignments: "과제 기출(48)", memorize: "⚡ 문제+코드답 암기" };
       const pilNames = { theory: "📖 이론", practice: "💻 실습", exam: "📝 실전풀이" };
-      crumb.textContent = `${tabNames[state.tab]} · ${pilNames[state.pillar]}`;
+      crumb.textContent = state.tab === "memorize"
+        ? tabNames.memorize
+        : `${tabNames[state.tab]} · ${pilNames[state.pillar]}`;
     }
   }
 
   // ==================== Main Router ====================
   function render() {
     const main = document.getElementById("appMain");
-    if (state.tab === "professor") {
+    if (state.tab === "memorize") {
+      renderMemorizeView(main);
+    } else if (state.tab === "professor") {
       if (state.pillar === "theory") renderProfessorTheory(main);
       else if (state.pillar === "practice") renderProfessorPractice(main);
       else renderQuizView(main, "교수님 강조 개념 객관식 집중 드릴", "교수님이_공부하라고_하신_내용.txt 핵심 4주제 + 무한 동적 생성 문제");
@@ -528,6 +545,197 @@
       else if (state.pillar === "practice") renderAssignmentsPractice(main);
       else renderAssignmentsExam(main);
     }
+  }
+
+  // ==================== TAB 4: MEMORIZE SHEET (문제 + 코드답 한눈에 암기) ====================
+  function renderMemorizeView(main) {
+    const allProblems = window.ASSIGNMENTS_DATA.problems;
+    const whileMap = {};
+    for (const sp of window.LOOPS_DATA.starPatterns) {
+      if (sp.className && sp.javaWhileCode) whileMap[sp.className] = sp.javaWhileCode;
+    }
+
+    const filterBtns = [
+      { id: "loop_array", label: "🔥 반복문 + 배열 (26)" },
+      { id: "loop", label: "🔄 반복문만 (15)" },
+      { id: "array", label: "📦 배열·메서드만 (11)" },
+      { id: "all", label: "📚 과제 전체 (48)" },
+      { id: "finalPick", label: "⭐ 기말모음 22선" }
+    ];
+
+    const list = allProblems.filter((p) => {
+      if (state.memoFilter === "loop_array" && p.unit !== "loop" && p.unit !== "array") return false;
+      if (state.memoFilter === "loop" && p.unit !== "loop") return false;
+      if (state.memoFilter === "array" && p.unit !== "array") return false;
+      if (state.memoFilter === "finalPick" && !p.finalPick) return false;
+      if (state.memoOnlyUnchecked && progress.memorizedIds.includes(p.id)) return false;
+      if (state.memoSearch.trim()) {
+        const q = state.memoSearch.toLowerCase();
+        return (
+          p.title.toLowerCase().includes(q) ||
+          p.className.toLowerCase().includes(q) ||
+          p.num.toLowerCase().includes(q) ||
+          p.desc.toLowerCase().includes(q)
+        );
+      }
+      return true;
+    });
+
+    const totalInFilter = allProblems.filter((p) => {
+      if (state.memoFilter === "loop_array") return p.unit === "loop" || p.unit === "array";
+      if (state.memoFilter === "loop") return p.unit === "loop";
+      if (state.memoFilter === "array") return p.unit === "array";
+      if (state.memoFilter === "finalPick") return p.finalPick;
+      return true;
+    });
+    const memorizedCount = totalInFilter.filter((p) => progress.memorizedIds.includes(p.id)).length;
+
+    main.innerHTML = `
+      <div class="section-header" style="margin-bottom:12px;">
+        <div>
+          <h2>⚡ 시험 직전 암기장 — 문제 + 코드답 한눈에</h2>
+          <p>군더더기 없이 <b>문제 + Java 코드답</b>만 모았습니다. 현재 파트 암기율: <b>${memorizedCount} / ${totalInFilter.length}</b></p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn sm ${state.memoHideCode ? "purple" : ""}" id="btnMemoHideAll">
+            ${state.memoHideCode ? "👁️ 코드 전체 펼치기" : "🙈 코드 전체 가리기 (암기 테스트)"}
+          </button>
+          <button class="btn sm ${state.memoOnlyUnchecked ? "primary" : ""}" id="btnMemoOnlyUnchecked">
+            ${state.memoOnlyUnchecked ? "전체 보기" : "미암기만 보기"}
+          </button>
+        </div>
+      </div>
+
+      <div class="chip-row" style="align-items:center;">
+        ${filterBtns.map((f) => `
+          <button class="chip ${state.memoFilter === f.id ? "active" : ""}" data-mfilter="${f.id}">${f.label}</button>
+        `).join("")}
+        <input type="text" id="memoSearchInput" placeholder="클래스명/제목 검색..." value="${escapeHtml(state.memoSearch)}"
+          style="margin-left:auto;padding:6px 11px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:0.82rem;min-width:170px;" />
+      </div>
+
+      ${list.length === 0 ? `
+        <div class="card" style="text-align:center;padding:36px 20px;">
+          <div style="font-size:2rem;margin-bottom:6px;">🎉</div>
+          <h3 style="margin:0 0 6px;">${state.memoOnlyUnchecked ? "이 파트의 모든 문제를 외웠습니다!" : "검색 결과가 없습니다."}</h3>
+        </div>
+      ` : `
+        <div class="stack">
+          ${list.map((p) => {
+            const isMem = progress.memorizedIds.includes(p.id);
+            const isHidden = state.memoHideCode && !state.memoRevealedIds[p.id];
+            const hasWhile = !!whileMap[p.className];
+            const showingWhile = hasWhile && !!state.memoShowWhile[p.id];
+            const codeText = showingWhile ? whileMap[p.className] : p.solution;
+
+            return `
+              <article class="memo-card ${isMem ? "memorized" : ""}">
+                <div class="memo-head">
+                  <div>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
+                      <span class="badge ${p.unit === "loop" ? "purple" : p.unit === "array" ? "green" : ""}">${p.num}</span>
+                      <span class="badge">${p.className}</span>
+                      ${p.finalPick ? `<span class="badge amber">⭐ 기말모음</span>` : ""}
+                    </div>
+                    <h3 style="margin:0;font-size:1.05rem;">${p.title}</h3>
+                  </div>
+                  <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                    ${hasWhile ? `
+                      <button class="btn sm ${showingWhile ? "purple" : ""}" data-mwhile="${p.id}">
+                        ${showingWhile ? "🔁 for문 보기" : "🔄 while문 보기"}
+                      </button>
+                    ` : ""}
+                    <button class="btn sm" data-mcopy="${p.id}">📋 복사</button>
+                    <button class="btn sm ${isMem ? "green" : ""}" data-mmem="${p.id}">
+                      ${isMem ? "✅ 외웠음" : "☐ 외우기 체크"}
+                    </button>
+                  </div>
+                </div>
+
+                <p class="memo-desc">${p.desc}</p>
+
+                ${isHidden ? `
+                  <div class="memo-hidden-box" data-mreveal="${p.id}">
+                    🙈 코드 숨김 상태 — 머릿속으로 떠올린 뒤 클릭해서 정답 코드 확인
+                  </div>
+                ` : `
+                  <pre class="code-block">${highlightJava(codeText)}</pre>
+                `}
+              </article>
+            `;
+          }).join("")}
+        </div>
+      `}
+    `;
+
+    main.querySelectorAll("[data-mfilter]").forEach((b) => {
+      b.addEventListener("click", () => {
+        state.memoFilter = b.dataset.mfilter;
+        state.memoRevealedIds = {};
+        renderMemorizeView(main);
+      });
+    });
+
+    document.getElementById("btnMemoHideAll").addEventListener("click", () => {
+      state.memoHideCode = !state.memoHideCode;
+      state.memoRevealedIds = {};
+      renderMemorizeView(main);
+    });
+
+    document.getElementById("btnMemoOnlyUnchecked").addEventListener("click", () => {
+      state.memoOnlyUnchecked = !state.memoOnlyUnchecked;
+      renderMemorizeView(main);
+    });
+
+    document.getElementById("memoSearchInput").addEventListener("input", (e) => {
+      state.memoSearch = e.target.value;
+      renderMemorizeView(main);
+      const inp = document.getElementById("memoSearchInput");
+      if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+    });
+
+    main.querySelectorAll("[data-mreveal]").forEach((box) => {
+      box.addEventListener("click", () => {
+        state.memoRevealedIds[box.dataset.mreveal] = true;
+        renderMemorizeView(main);
+      });
+    });
+
+    main.querySelectorAll("[data-mwhile]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.mwhile;
+        state.memoShowWhile[id] = !state.memoShowWhile[id];
+        renderMemorizeView(main);
+      });
+    });
+
+    main.querySelectorAll("[data-mmem]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.mmem;
+        if (progress.memorizedIds.includes(id)) {
+          progress.memorizedIds = progress.memorizedIds.filter((x) => x !== id);
+        } else {
+          progress.memorizedIds.push(id);
+        }
+        saveProgress();
+        renderMemorizeView(main);
+      });
+    });
+
+    main.querySelectorAll("[data-mcopy]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.mcopy;
+        const p = allProblems.find((x) => x.id === id);
+        if (!p) return;
+        const txt = (whileMap[p.className] && state.memoShowWhile[id]) ? whileMap[p.className] : p.solution;
+        if (navigator.clipboard) {
+          navigator.clipboard.writeText(txt).then(() => {
+            btn.textContent = "✅ 복사됨";
+            setTimeout(() => { btn.textContent = "📋 복사"; }, 1200);
+          }).catch(() => {});
+        }
+      });
+    });
   }
 
   // ==================== TAB 1: PROFESSOR ====================
